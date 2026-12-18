@@ -13,9 +13,9 @@
 
 | Agent | What it does | Address | Agentverse profile |
 |---|---|---|---|
-| FundCast Market Maker | User entry point. Collects bets and prices the probability | `PASTE_ADDRESS` | PASTE_URL |
-| FundCast Scout | Finds public signals on any startup via ASI:One LLM + web search, with sources | `PASTE_ADDRESS` | PASTE_URL |
-| FundCast Trader | Bets with 3 strategies: Momentum, Skeptic, Network | `PASTE_ADDRESS` | PASTE_URL |
+| FundCast Market Maker | User entry point. Collects bets and prices the probability | `agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex` | [Profile](https://agentverse.ai/agents/details/agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex/playground/profile) |
+| FundCast Scout | Finds public signals on any startup via ASI:One LLM + web search, with sources | `agent1qt8he6jcs9q46gc8lh3f4zk5atepuu27p9sevudjh59nereva395cqpu48d` | [Profile](https://agentverse.ai/agents/details/agent1qt8he6jcs9q46gc8lh3f4zk5atepuu27p9sevudjh59nereva395cqpu48d/playground/profile) |
+| FundCast Trader | Bets with 3 strategies: Momentum, Skeptic, Network | `agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef` | [Profile](https://agentverse.ai/agents/details/agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef/playground/profile) |
 
 ## How it works (agent-to-agent)
 
