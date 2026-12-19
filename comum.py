@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 from uagents import Model
 from uagents_core.contrib.protocols.chat import ChatMessage, EndSessionContent, TextContent
+import requests
 
 # =====================================================================
 # 1. SINAIS que o Scout coleta e os traders usam.
@@ -31,61 +32,130 @@ ROTULOS = {   # nomes em inglês mostrados ao usuário
 }
 
 # =====================================================================
-# 2. STARTUPS do BACKTEST: casos com resultado conhecido.
-#    Sinais de ANTES da rodada. resultado True = levantou em até 6 meses.
-#    OS 3 ABAIXO SÃO FICTÍCIOS. Troque por casos reais antes da demo.
+# 2. STARTUPS do BACKTEST: casos REAIS com resultado conhecido.
+#    "data_previsao" = momento simulado da aposta (6 meses antes do desfecho).
+#    Os sinais usam só fatos públicos de ANTES dessa data. None = não confirmado.
+#    resultado True = levantou nova rodada em até 6 meses.
 # =====================================================================
 STARTUPS = {
-    "acme ai": {"nome": "Acme AI", "proxima_rodada": "Series A", "resultado": True,
-                "sinais": {"vagas_abertas": 14, "crescimento_time_6m": 0.40, "lancou_produto_3m": True,
-                           "demissoes": False, "fundador_saiu": False, "meses_sem_noticia": 1,
-                           "investidor_top": True, "meses_desde_ultima_rodada": 16, "ultima_rodada": "Seed"}},
-    "bolt pay": {"nome": "Bolt Pay", "proxima_rodada": "Series B", "resultado": False,
-                 "sinais": {"vagas_abertas": 2, "crescimento_time_6m": -0.10, "lancou_produto_3m": False,
-                            "demissoes": True, "fundador_saiu": False, "meses_sem_noticia": 7,
-                            "investidor_top": False, "meses_desde_ultima_rodada": 30, "ultima_rodada": "Series A"}},
-    "nuvem verde": {"nome": "Nuvem Verde", "proxima_rodada": "Series A", "resultado": True,
-                    "sinais": {"vagas_abertas": 6, "crescimento_time_6m": 0.20, "lancou_produto_3m": True,
-                               "demissoes": False, "fundador_saiu": False, "meses_sem_noticia": 2,
-                               "investidor_top": False, "meses_desde_ultima_rodada": 14, "ultima_rodada": "Seed"}},
+    "anysphere": {
+        "nome": "Anysphere (Cursor)", "apelidos": ["cursor"], "proxima_rodada": "Series A",
+        "data_previsao": "2024-03", "resultado": True,
+        "desfecho": "Raised a $60M Series A (a16z, Thrive) in Aug 2024, then a $105M Series B in Dec 2024.",
+        "sinais": {"vagas_abertas": None, "crescimento_time_6m": None, "lancou_produto_3m": True,
+                   "demissoes": False, "fundador_saiu": False, "meses_sem_noticia": None,
+                   "investidor_top": True, "meses_desde_ultima_rodada": 5, "ultima_rodada": "Seed (OpenAI Startup Fund, Oct 2023)"},
+        "fontes": ["https://techcrunch.com/2024/08/09/anysphere-a-github-copilot-rival-has-raised-60m-series-a-at-400m-valuation-from-a16z-thrive-sources-say",
+                   "https://cursor.com/blog/series-b"],
+    },
+    "elevenlabs": {
+        "nome": "ElevenLabs", "apelidos": ["eleven labs"], "proxima_rodada": "Series C",
+        "data_previsao": "2024-08", "resultado": True,
+        "desfecho": "Raised a $180M Series C (a16z, ICONIQ) in Jan 2025.",
+        "sinais": {"vagas_abertas": None, "crescimento_time_6m": None, "lancou_produto_3m": True,
+                   "demissoes": False, "fundador_saiu": False, "meses_sem_noticia": 1,
+                   "investidor_top": True, "meses_desde_ultima_rodada": 7, "ultima_rodada": "Series B (a16z, Jan 2024)"},
+        "fontes": ["https://elevenlabs.io/blog/series-c",
+                   "https://techcrunch.com/2025/01/30/elevenlabs-raises-180-million-in-series-c-funding-at-3-3-billion-valuation"],
+    },
+    "mistral": {
+        "nome": "Mistral AI", "apelidos": ["mistral ai"], "proxima_rodada": "Series A",
+        "data_previsao": "2023-10", "resultado": True,
+        "desfecho": "Raised a EUR 385M Series A (a16z, Lightspeed) in Dec 2023, 6 months after its seed.",
+        "sinais": {"vagas_abertas": None, "crescimento_time_6m": None, "lancou_produto_3m": True,
+                   "demissoes": False, "fundador_saiu": False, "meses_sem_noticia": 1,
+                   "investidor_top": True, "meses_desde_ultima_rodada": 4, "ultima_rodada": "Seed (Lightspeed, Jun 2023)"},
+        "fontes": ["https://tech.eu/2023/12/11/mistral-ai-confirms-385m-series-a-funding-round",
+                   "https://lsvp.com/building-with-mistral-why-we-doubled-down/"],
+    },
+    "convoy": {
+        "nome": "Convoy", "apelidos": [], "proxima_rodada": "Series F",
+        "data_previsao": "2023-04", "resultado": False,
+        "desfecho": "No new round. Shut down in Oct 2023 after multiple layoffs.",
+        "sinais": {"vagas_abertas": None, "crescimento_time_6m": None, "lancou_produto_3m": None,
+                   "demissoes": True, "fundador_saiu": False, "meses_sem_noticia": 1,
+                   "investidor_top": True, "meses_desde_ultima_rodada": 12, "ultima_rodada": "Series E ($260M, 2022)"},
+        "fontes": ["https://www.cnbc.com/2023/10/19/bezos-backed-freight-firm-convoy-shuts-down-read-ceo-memo-here.html",
+                   "https://www.freightwaves.com/news/loaded-and-rolling-convoy-shuts-down"],
+    },
+    "bench": {
+        "nome": "Bench Accounting", "apelidos": ["bench"], "proxima_rodada": "Series D",
+        "data_previsao": "2024-06", "resultado": False,
+        "desfecho": "No new round. Shut down abruptly on Dec 27, 2024.",
+        "sinais": {"vagas_abertas": None, "crescimento_time_6m": None, "lancou_produto_3m": None,
+                   "demissoes": None, "fundador_saiu": None, "meses_sem_noticia": None,
+                   "investidor_top": True, "meses_desde_ultima_rodada": 36, "ultima_rodada": "Series C ($60M, 2021)"},
+        "fontes": ["https://en.wikipedia.org/wiki/Bench_Accounting",
+                   "https://techcrunch.com/2025/02/05/bench-burned-through-135-million-before-shutting-down"],
+    },
+    "builder.ai": {
+        "nome": "Builder.ai", "apelidos": ["builder ai", "builderai"], "proxima_rodada": "Series E",
+        "data_previsao": "2024-11", "resultado": False,
+        "desfecho": "No new equity round (only $50M debt in Oct 2024 and an insider rescue). Entered insolvency in May 2025.",
+        "sinais": {"vagas_abertas": None, "crescimento_time_6m": None, "lancou_produto_3m": None,
+                   "demissoes": None, "fundador_saiu": False, "meses_sem_noticia": 1,
+                   "investidor_top": True, "meses_desde_ultima_rodada": 18, "ultima_rodada": "Series D ($250M, May 2023)"},
+        "fontes": ["https://en.wikipedia.org/wiki/Builder.ai",
+                   "https://techcrunch.com/2025/05/20/once-worth-over-1b-microsoft-backed-builder-ai-is-running-out-of-money"],
+    },
 }
 
 
 def achar_startup(texto: str):
     t = texto.lower()
     for chave, s in STARTUPS.items():
-        if chave in t or s["nome"].lower() in t:
+        nomes = [chave, s["nome"].lower()] + s.get("apelidos", [])
+        if any(n in t for n in nomes):
             return chave
     return None
 
 
 # =====================================================================
-# 3. MENSAGENS entre agentes (A2A). Tudo que é dicionário vai como JSON em texto.
+# 3. MENSAGENS entre agentes (A2A). Dicionários vão como JSON em texto.
 # =====================================================================
-class PedidoSinais(Model):      # Market Maker -> Scout
+class PedidoPerfil(Model):        # Concierge -> Thesis
     pedido_id: str
-    pergunta: str               # o texto que o usuário escreveu
+    texto: str                    # o que o investidor escreveu sobre si
 
 
-class Sinais(Model):            # Scout -> Market Maker
+class Perfil(Model):              # Thesis -> Concierge
     pedido_id: str
     ok: bool
-    nome: str
-    sinais_json: str            # dicionário com os CAMPOS
-    resumo: str
-    fontes: str
+    perfil_json: str
     erro: str = ""
 
 
-class PedidoAposta(Model):      # Market Maker -> Trader
+class PedidoPesquisa(Model):      # Concierge -> Scout
     pedido_id: str
-    nome: str
-    sinais_json: str
+    modo: str                     # "scout" (uma empresa) ou "descobrir" (achar startups na tese)
+    pergunta: str
+    perfil_json: str              # "{}" se o investidor ainda não tem perfil
 
 
-class Apostas(Model):           # Trader -> Market Maker
+class Pesquisa(Model):            # Scout -> Concierge
     pedido_id: str
-    apostas_json: str           # lista de {estrategia, probabilidade, creditos, motivo}
+    ok: bool
+    modo: str
+    nome: str = ""
+    relatorio: str = ""           # memo em texto, filtrado pela tese
+    sinais_json: str = "{}"       # dados estruturados da empresa (modo scout)
+    candidatos_json: str = "[]"   # lista de startups (modo descobrir)
+    fontes: str = ""
+    erro: str = ""
+
+
+class PedidoAvaliacao(Model):     # Concierge -> Thesis
+    pedido_id: str
+    modo: str
+    perfil_json: str
+    sinais_json: str = "{}"
+    candidatos_json: str = "[]"
+
+
+class Avaliacao(Model):           # Thesis -> Concierge
+    pedido_id: str
+    texto: str
+    ranking_json: str = "[]"
 
 
 # =====================================================================
@@ -96,7 +166,7 @@ def _limitar(p):
 
 
 def _creditos(p):
-    return max(10, int(abs(p - 0.5) * 200))   # quanto mais longe de 50%, mais aposta
+    return max(10, int(round(abs(p - 0.5) * 200)))   # quanto mais longe de 50%, mais aposta
 
 
 def momentum(s):
@@ -187,7 +257,11 @@ def resposta(texto, fim=True):
 
 
 def texto_da_mensagem(msg: ChatMessage):
-    return " ".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
+    """Junta o texto e remove menções tipo '@agent1q...' que o ASI:One coloca na mensagem."""
+    import re
+    texto = " ".join(c.text for c in msg.content if isinstance(c, TextContent))
+    texto = re.sub(r"@\S+", " ", texto)
+    return re.sub(r"[ \t]+", " ", texto).strip()
 
 
 def lista_startups():
@@ -203,3 +277,69 @@ def json_seguro(texto, padrao):
         return json.loads(texto)
     except Exception:
         return padrao
+
+
+# =====================================================================
+# 6. LLM do ASI:One (usado pelo Scout e pelo Thesis)
+# =====================================================================
+ASI_URL = "https://api.asi1.ai/v1/chat/completions"
+
+
+def llm(prompt: str, chave: str, modelo: str = "asi1", busca_web: bool = False, timeout: int = 90) -> str:
+    """Chama o ASI:One. Tenta combinações de modelo/busca até uma funcionar. Levanta RuntimeError se nada der certo."""
+    headers = {"Authorization": f"Bearer {chave.strip()}", "Content-Type": "application/json"}
+    tentativas = [(modelo, busca_web), (modelo, False), ("asi1-mini", busca_web), ("asi1-mini", False)]
+    ultimo = ""
+    for m, b in tentativas:
+        corpo = {"model": m, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2}
+        if b:
+            corpo["web_search"] = True
+        r = requests.post(ASI_URL, json=corpo, headers=headers, timeout=timeout)
+        if r.status_code == 200:
+            return r.json()["choices"][0]["message"]["content"]
+        ultimo = f"HTTP {r.status_code}: {r.text[:200]}"
+        print(f"[LLM] falhou model={m} web_search={b} -> {ultimo}")
+        if r.status_code in (401, 403):
+            break
+    raise RuntimeError(ultimo)
+
+
+def extrair_json(texto: str, padrao):
+    """Pega o primeiro objeto/lista JSON de uma resposta de LLM."""
+    for a, b in (("{", "}"), ("[", "]")):
+        i, f = texto.find(a), texto.rfind(b)
+        if i != -1 and f > i:
+            try:
+                return json.loads(texto[i:f + 1])
+            except Exception:
+                pass
+    return padrao
+
+
+# =====================================================================
+# 7. REPORTER (4º agente): relatório em MD / PDF / DOCX / HTML / TXT / JSON
+# =====================================================================
+class PedidoRelatorio(Model):     # Concierge -> Reporter
+    pedido_id: str
+    formato: str                  # pdf | md | docx | html | txt | json
+    dados_json: str               # {"titulo","gerado_em","tese","relatorio","avaliacao","news","fontes":[...]}
+
+
+class RelatorioPronto(Model):     # Reporter -> Concierge
+    pedido_id: str
+    formato: str
+    texto: str = ""               # versão Markdown (sempre vem, serve de plano B)
+    arquivo: str = ""             # caminho do arquivo salvo no computador
+    url: str = ""                 # link público (opcional)
+    erro: str = ""
+
+
+FORMATOS = {"pdf": "pdf", "docx": "docx", "word": "docx", "md": "md", "markdown": "md",
+            "html": "html", "txt": "txt", "text": "txt", "json": "json"}
+
+
+def achar_formato(texto: str) -> str:
+    for p in texto.lower().replace(".", " ").split():
+        if p in FORMATOS:
+            return FORMATOS[p]
+    return ""

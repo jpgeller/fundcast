@@ -1,2 +1,4 @@
 uagents
 requests
+reportlab
+python-docx

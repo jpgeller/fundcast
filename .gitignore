@@ -1,0 +1,7 @@
+config.py
+venv/
+__pycache__/
+*.db
+.DS_Store
+v1-backup/
+BUILD-SPEC-CLAUDE-CODE.md
