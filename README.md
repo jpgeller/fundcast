@@ -17,10 +17,12 @@ stitching together websites, LinkedIn, news and funding data, then still have to
 
 | Agent | Role | Address | Agentverse profile |
 |---|---|---|---|
-| FundCast Concierge (`fundcast_market_maker`) | Talks to the investor, stores their thesis, orchestrates | `agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex` | PASTE_URL |
-| FundCast Thesis (`fundcast_thesis`) | Turns free text into a structured thesis; scores thesis fit; raise odds (Momentum/Skeptic/Network) | `agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef` | PASTE_URL |
-| FundCast Reporter (`fundcast_reporter`) | Turns any research into a report: PDF, Markdown, DOCX, HTML, TXT, JSON | `PASTE_ADDRESS` | PASTE_URL |
-| FundCast Scout (`fundcast_scout`) | Company research with **Glasser** premium data + ASI:One web search; discovers startups matching a thesis | `PASTE_ADDRESS` | PASTE_URL |
+| FundCast Concierge (`fundcast_market_maker`) | Talks to the investor, stores their thesis, orchestrates | `agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex` | (https://agentverse.ai/inspect/?uri=http%3A//127.0.0.1%3A8001&address=agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex) |
+| FundCast Thesis (`fundcast_thesis`) | Turns free text into a structured thesis; scores thesis fit; raise odds (Momentum/Skeptic/Network) | `agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef` | (https://agentverse.ai/inspect/?uri=http%3A//127.0.0.1%3A8002&address=agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef
+) |
+| FundCast Reporter (`fundcast_reporter`) | Turns any research into a report: PDF, Markdown, DOCX, HTML, TXT, JSON | `agent1qwhp3uqqn7wfejwpxe2r7lp8fgj4fhmlrua9f3gnsqens2zelqtexmvrew9` | (https://agentverse.ai/inspect/?uri=http%3A//127.0.0.1%3A8004&address=agent1qwhp3uqqn7wfejwpxe2r7lp8fgj4fhmlrua9f3gnsqens2zelqtexmvrew9) |
+| FundCast Scout (`fundcast_scout`) | Company research with **Glasser** premium data + ASI:One web search; discovers startups matching a thesis | `agent1qt8he6jcs9q46gc8lh3f4zk5atepuu27p9sevudjh59nereva395cqpu48d` | (https://agentverse.ai/inspect/?uri=http%3A//127.0.0.1%3A8003&address=agent1qt8he6jcs9q46gc8lh3f4zk5atepuu27p9sevudjh59nereva395cqpu48d
+) |
 
 ## Flow (agent-to-agent)
 
