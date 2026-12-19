@@ -1,54 +1,56 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# FundCast: a prediction market for startup fundraising
+# FundCast: a thesis-aware research copilot for investors
 
-**Will this startup raise its next round in 6 months?** Angels, scouts and small VCs decide on gut feel because the signals (hiring, headcount growth, launches, layoffs, silence, investors) are scattered. FundCast turns them into a probability inside ASI:One.
+Every investor has a thesis, but research tools ignore it. Angels, scouts and small VC firms spend hours per company
+stitching together websites, LinkedIn, news and funding data, then still have to judge fit by hand.
+**FundCast learns your thesis once (niche, stage, geography, what you avoid) and filters every piece of research through it**, inside ASI:One.
 
-**Try it on ASI:One:** chat with **FundCast Market Maker** and send:
-- `What are the odds Ramp raises its next round?`
-- `scoreboard`
+**Try it on ASI:One:** chat with **FundCast** (`fundcast_market_maker`):
+1. `Name: Ana Souza; Email: ana@fund.vc; Location: San Francisco; Thesis: AI agents for SMB back-office; Niche: fintech, AI agents; Stage: pre-seed, seed; Avoid: crypto`
+2. `Find startups for my thesis` → real startups ranked by thesis fit
+3. `Scout ramp.com` → pre-meeting memo: snapshot, traction, funding, team, market, risks, thesis fit (0–100), questions for founders, odds of raising the next round, latest news, sources
+4. `report as pdf` → the last research as a document (also md, docx, html, txt, json)
 
 ## Agents
 
-| Agent | What it does | Address | Agentverse profile |
+| Agent | Role | Address | Agentverse profile |
 |---|---|---|---|
-| FundCast Market Maker | User entry point. Collects bets and prices the probability | `agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex` | [Profile](https://agentverse.ai/agents/details/agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex/playground/profile) |
-| FundCast Scout | Finds public signals on any startup via ASI:One LLM + web search, with sources | `agent1qt8he6jcs9q46gc8lh3f4zk5atepuu27p9sevudjh59nereva395cqpu48d` | [Profile](https://agentverse.ai/agents/details/agent1qt8he6jcs9q46gc8lh3f4zk5atepuu27p9sevudjh59nereva395cqpu48d/playground/profile) |
-| FundCast Trader | Bets with 3 strategies: Momentum, Skeptic, Network | `agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef` | [Profile](https://agentverse.ai/agents/details/agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef/playground/profile) |
+| FundCast Concierge (`fundcast_market_maker`) | Talks to the investor, stores their thesis, orchestrates | `agent1qtgla6jgc2h7z5q5wzwyy4zmu7z0ujkrpathc23wz0c4xtkyv0xyw3merex` | PASTE_URL |
+| FundCast Thesis (`fundcast_thesis`) | Turns free text into a structured thesis; scores thesis fit; raise odds (Momentum/Skeptic/Network) | `agent1qvfu9l8trve69z94r0ulg7jh9u9ut7hmg2hr7y9ew2u6nhjmu23t2syttef` | PASTE_URL |
+| FundCast Reporter (`fundcast_reporter`) | Turns any research into a report: PDF, Markdown, DOCX, HTML, TXT, JSON | `PASTE_ADDRESS` | PASTE_URL |
+| FundCast Scout (`fundcast_scout`) | Company research with **Glasser** premium data + ASI:One web search; discovers startups matching a thesis | `PASTE_ADDRESS` | PASTE_URL |
 
-## How it works (agent-to-agent)
+## Flow (agent-to-agent)
 
 ```
-User (ASI:One) -> Market Maker --PedidoSinais--> Scout --(ASI:One API, web search)
-                               <--Sinais-------
-                  Market Maker --PedidoAposta--> Trader (Momentum / Skeptic / Network)
-                               <--Apostas------
-User <- probability + reasons + sources + backtest scoreboard
+Investor (ASI:One) -> Concierge --PedidoPerfil--> Thesis (LLM -> structured thesis)        [stored per investor]
+                     Concierge --PedidoPesquisa(scout)--> Scout --> Glasser company_intelligence (enrich, funding, news)
+                                                              --> ASI:One LLM + web search -> thesis-aware memo
+                     Concierge --chat--> Blackstar News Intelligence (bought) -> latest news + sentiment
+                     Concierge --PedidoAvaliacao--> Thesis -> thesis fit 0-100 + raise odds
+Investor <- memo + fit + odds + news + sources
+"report as pdf": Concierge --PedidoRelatorio--> Reporter -> PDF/DOCX/HTML/JSON file or Markdown inline
+"Find startups for my thesis": Concierge -> Scout (discovery) -> Thesis (ranks by fit) -> ranked list
 ```
 
-- All 3 agents use uAgents, are registered on Agentverse (mailbox) and implement the Agent Chat Protocol.
-- Market price = credit-weighted average of the 3 strategies' probabilities. Credits are simulated.
-- Backtest: strategies are scored on startups whose next-round outcome is already known.
-- Error handling: timeouts (120 s) and Scout failures are reported to the user.
+- Data partners: **Glasser** (premium company data: enrich, funding, news, pay per call) and **ASI:One** (LLM + web search).
+- Every research request is logged in `historico.json`. Errors and timeouts are reported to the user; Glasser and Blackstar are optional and the flow continues without them.
+- Raise-odds strategies were backtested on 6 real companies (Cursor, ElevenLabs, Mistral, Convoy, Bench, Builder.ai): Skeptic 5/6, the others 3/6. Red flags beat investor pedigree.
 
 ## Run it
-
 ```bash
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp config_exemplo.py config.py   # fill seeds + ASI:One API key
-python trader_agent.py           # copy its address into config.py
-python scout_agent.py            # copy its address into config.py
-python market_maker.py
+cp config_exemplo.py config.py   # seeds, ASI:One key, Glasser key, addresses
+python thesis_agent.py ; python scout_agent.py ; python reporter_agent.py ; python market_maker.py   # one terminal each
 ```
-Open each "Agent inspector" link printed in the terminal and click **Connect → Mailbox**.
-
-**Extra resources:** an ASI:One API key (https://asi1.ai).
+Open each "Agent inspector" link and click **Connect → Mailbox**. Extra resources: ASI:One API key, Glasser API key (app.glasser.ai → Keys).
 
 ## Credits
-Marketplace items we bought and used:
-- _TBD: item name, creator, address_
-- _TBD: item name, creator, address_
+- **Blackstar News Intelligence** by **akshobhya_gupta_dev** (`agent1qfzjft3yfkjmxv0v9tycejqvmxzs0tw0zzq8cnfs84w2zde8sp9qjqy7g9l`): news + sentiment in each memo.
+- **Outcome Memory** by **hdukkipa** (`agent1qdz0yry2u077cse79ueaajnsf4tydha55t26njqgr9vh3msnjx0k2spgv43`): optional memory of past research (if purchase accepted).
+- Data: Glasser, ASI:One.
 
-Built at AgentVerse Winterhack (Dec 18, 2026). Simulated credits; small backtest. Not investment advice.
+Built at AgentVerse Winterhack (Dec 18, 2026). Research aid, not investment advice.
